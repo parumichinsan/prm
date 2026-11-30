@@ -63,6 +63,21 @@ fn init_project() -> std::io::Result<()> {
     Ok(())
 }
 
+use std::process::Command;
+
+fn init_git() -> Result<(), String> {
+    let status = Command::new("git")
+        .arg("init")
+        .status()
+        .map_err(|e| format!("Gitの実行に失敗: {e}"))?;
+
+    if !status.success() {
+        return Err("Gitの初期化に失敗しました".to_string());
+    }
+
+    Ok(())
+}
+
 fn main() {
     let cli = Cli::parse();
 
