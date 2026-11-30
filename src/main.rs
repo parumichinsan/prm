@@ -7,7 +7,7 @@ use std::process::Command;
 #[derive(Parser)]
 #[command(
     name = "prm",
-    version = "0.1.0",
+    version,
     about = "PRM - Project and Runtime Manager"
 )]
 struct Cli {
