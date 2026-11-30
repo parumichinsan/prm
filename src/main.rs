@@ -2,6 +2,7 @@
 use clap::{Parser, Subcommand};
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 #[derive(Parser)]
 #[command(
@@ -60,20 +61,42 @@ fn init_project() -> std::io::Result<()> {
 
     println!("Initialized project: {}", project_name);
 
+
+    fs::write(
+        ".gitignore",
+        "/target/\n*.tmp\n.vscode/\n.idea/\n",
+    )?;
+
+    init_git()?;
+
     Ok(())
+
 }
 
-use std::process::Command;
+fn init_git() -> std::io::Result<()> {
+    if Path::new(".git").exists() {
+        println!("Git repository already exists.");
+        return Ok(());
+    }
 
-fn init_git() -> Result<(), String> {
     let status = Command::new("git")
         .arg("init")
         .status()
-        .map_err(|e| format!("Gitの実行に失敗: {e}"))?;
+        .map_err(|error| {
+            std::io::Error::new(
+                std::io::ErrorKind::Other,
+                format!("Gitの実行に失敗: {error}"),
+            )
+        })?;
 
     if !status.success() {
-        return Err("Gitの初期化に失敗しました".to_string());
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            "Gitの初期化に失敗しました",
+        ));
     }
+
+    println!("Initialized Git repository.");
 
     Ok(())
 }
