@@ -4,6 +4,19 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+struct ProjectConfig {
+    project: Project,
+}
+
+#[derive(Debug, Deserialize)]
+struct Project {
+    name: String,
+    version: String,
+}
+
 #[derive(Parser)]
 #[command(
     name = "prm",
@@ -17,14 +30,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Initialize a project in the current directory
     Init,
-
-    /// Build the current project
     Build,
-
-    /// Run the current project
     Run,
+    Info,
+    Check,
 }
 
 fn init_project() -> std::io::Result<()> {
@@ -101,11 +111,62 @@ fn init_git() -> std::io::Result<()> {
     Ok(())
 }
 
+fn info_project() -> Result<(), String> {
+    let config = load_project()?;
+
+    let git_status = if Path::new(".git").exists() {
+        "Initialized"
+    } else {
+        "Not initialized"
+    };
+
+    println!("PRM Project Information");
+    println!("Name:    {}", config.project.name);
+    println!("Version: {}", config.project.version);
+    println!("Git:     {}", git_status);
+
+    Ok(())
+}
+
+fn check_project() -> Result<(), String> {
+    let config = load_project()?;
+
+    if config.project.name.trim().is_empty() {
+        return Err("プロジェクト名が空です".to_string());
+    }
+
+    if config.project.version.trim().is_empty() {
+        return Err("バージョンが空です".to_string());
+    }
+
+    if !Path::new("src/main.prm").exists() {
+        return Err("src/main.prm が見つかりません".to_string());
+    }
+
+    println!("Project check passed!");
+    println!("Name: {}", config.project.name);
+    println!("Version: {}", config.project.version);
+
+    Ok(())
+}
+
+fn load_project() -> Result<ProjectConfig, String> {
+    let content = fs::read_to_string("prm.toml")
+        .map_err(|e| format!("prm.tomlを読み込めません: {e}"))?;
+
+    let config: ProjectConfig = toml::from_str(&content)
+        .map_err(|e| format!("prm.tomlの形式が不正です: {e}"))?;
+
+    Ok(config)
+}
+
 fn main() {
     let cli = Cli::parse();
 
-    let result = match cli.command {
-        Some(Commands::Init) => init_project(),
+    let result: Result<(), String> = match cli.command {
+        Some(Commands::Init) => {
+            init_project().map_err(|e| e.to_string())
+        }
         Some(Commands::Build) => {
             println!("Building project...");
             Ok(())
@@ -114,6 +175,8 @@ fn main() {
             println!("Running project...");
             Ok(())
         }
+        Some(Commands::Info) => info_project(),
+        Some(Commands::Check) => check_project(),
         None => {
             println!("PRM - Project and Runtime Manager");
             println!("Use --help to see available commands.");
