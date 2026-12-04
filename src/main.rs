@@ -129,19 +129,7 @@ fn info_project() -> Result<(), String> {
 }
 
 fn check_project() -> Result<(), String> {
-    let config = load_project()?;
-
-    if config.project.name.trim().is_empty() {
-        return Err("プロジェクト名が空です".to_string());
-    }
-
-    if config.project.version.trim().is_empty() {
-        return Err("バージョンが空です".to_string());
-    }
-
-    if !Path::new("src/main.prm").exists() {
-        return Err("src/main.prm が見つかりません".to_string());
-    }
+    let config = validate_project()?;
 
     println!("Project check passed!");
     println!("Name: {}", config.project.name);
@@ -160,6 +148,36 @@ fn load_project() -> Result<ProjectConfig, String> {
     Ok(config)
 }
 
+fn build_project() -> Result<(), String> {
+    let config = validate_project()?;
+
+    println!("Building project: {}", config.project.name);
+    println!("Version: {}", config.project.version);
+    println!("Project validation passed.");
+
+    // TODO: ここにコンパイル処理を実装する
+
+    Ok(())
+}
+
+fn validate_project() -> Result<ProjectConfig, String> {
+    let config = load_project()?;
+
+    if config.project.name.trim().is_empty() {
+        return Err("プロジェクト名が空です".to_string());
+    }
+
+    if config.project.version.trim().is_empty() {
+        return Err("バージョンが空です".to_string());
+    }
+
+    if !Path::new("src/main.prm").exists() {
+        return Err("src/main.prm が見つかりません".to_string());
+    }
+
+    Ok(config)
+}
+
 fn main() {
     let cli = Cli::parse();
 
@@ -167,10 +185,7 @@ fn main() {
         Some(Commands::Init) => {
             init_project().map_err(|e| e.to_string())
         }
-        Some(Commands::Build) => {
-            println!("Building project...");
-            Ok(())
-        }
+        Some(Commands::Build) => build_project(),
         Some(Commands::Run) => {
             println!("Running project...");
             Ok(())
